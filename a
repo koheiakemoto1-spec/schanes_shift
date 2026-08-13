@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>麻酔科 勤務・当直シフト管理システム</title>
+    <style>
+        :root {
+            --primary: #1F4E78;
+            --primary-light: #D9E1F2;
+            --bg: #F8F9FA;
+            --border: #CCCCCC;
+            --red-bg: #ffeef0;
+            --red-text: #d93025;
+            --blue-bg: #eef4ff;
+            --blue-text: #1a0dab;
+            --manual-bg: #fff9c4;
+        }
+        body { font-family: "Segoe UI", "Hiragino Sans", "Meiryo", sans-serif; margin: 0; padding: 16px; background: var(--bg); color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 12px; margin-bottom: 16px; }
+        .title { font-size: 20px; font-weight: bold; color: var(--primary); margin: 0; }
+        .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        
+        select, input[type="text"], input[type="number"] { padding: 5px 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        
+        .btn { border: none; padding: 8px 14px; font-size: 13px; font-weight: bold; border-radius: 4px; cursor: pointer; transition: 0.15s; }
+        .btn-primary { background: #28a745; color: white; }
+        .btn-primary:hover { background: #218838; }
+        .btn-reshuffle { background: #ff9800; color: white; }
+        .btn-reshuffle:hover { background: #e68a00; }
+        .btn-backup { background: #17a2b8; color: white; }
+        .btn-backup:hover { background: #138496; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-print { background: var(--primary); color: white; }
+        .btn-pdf { background: #6f42c1; color: white; }
+        .btn-pdf:hover { background: #5a32a3; }
+        .btn-add { background: #17a2b8; color: white; padding: 5px 12px; font-size: 12px; font-weight: bold; }
+        .btn-add:hover { background: #138496; }
+        .btn-delete { background: #dc3545; color: white; border: none; padding: 1px 5px; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: bold; }
+        .btn-delete:hover { background: #bd2130; }
+
+        .btn-toggle {
+            padding: 1px 4px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            min-width: 32px;
+            line-height: 1.2;
+            transition: 0.15s;
+        }
+        .btn-toggle.on { background: #28a745; color: white; border-color: #28a745; }
+        .btn-toggle.off { background: #dc3545; color: white; border-color: #dc3545; }
+
+        .btn-toggle.vacation-on { background: #dc3545; color: white; border-color: #dc3545; }
+        .btn-toggle.vacation-off { background: #e9ecef; color: #333; border-color: #ccc; }
+
+        .btn-batch {
+            padding: 1px 3px;
+            font-size: 10px;
+            border-radius: 3px;
+            border: 1px solid #fff;
+            cursor: pointer;
+            margin: 0 1px;
+            font-weight: bold;
+            background: rgba(255,255,255,0.25);
+            color: #fff;
+        }
+        .btn-batch:hover { background: #fff; color: var(--primary); }
+
+        .btn-row-batch {
+            padding: 1px 4px;
+            font-size: 10px;
+            border-radius: 2px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            margin: 0 1px;
+            font-weight: bold;
+            background: #e9ecef;
+            color: #333;
+        }
+        .btn-row-batch:hover { background: var(--primary-light); color: var(--primary); }
+
+        .btn-order {
+            padding: 1px 4px;
+            font-size: 10px;
+            border-radius: 2px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            margin: 0 1px;
+            font-weight: bold;
+            background: #fff;
+            color: #333;
+        }
+        .btn-order:hover { background: #e9ecef; }
+
+        .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+        .tab-btn { padding: 8px 16px; border: none; background: #e9ecef; cursor: pointer; border-radius: 4px 4px 0 0; font-weight: bold; color: #555; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid var(--border); padding: 5px; text-align: center; position: relative; }
+        th { background: var(--primary); color: white; font-weight: 600; }
+        
+        #doctorsTable th { padding: 3px 2px; font-size: 11px; }
+        #doctorsTable td { padding: 1px 2px !important; height: 28px; line-height: 1.1; font-size: 11px; }
+        #doctorsTable input[type="text"] { padding: 1px 3px; font-size: 11px; }
+
+        td.manual-locked { background-color: var(--manual-bg) !important; font-weight: bold; }
+
+        /* ホバー固定切替ボタン */
+        .hover-lock-btn {
+            display: none;
+            position: absolute;
+            top: 1px;
+            right: 1px;
+            background: #ffffff;
+            border: 1px solid #999;
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-size: 9px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            z-index: 10;
+            user-select: none;
+        }
+        td:hover .hover-lock-btn { display: inline-block; }
+        .hover-lock-btn:hover { background: var(--primary-light); color: var(--primary); }
+
+        .sat { background-color: var(--blue-bg) !important; color: var(--blue-text); font-weight: bold; }
+        .sun, .holiday { background-color: var(--red-bg) !important; color: var(--red-text) !important; font-weight: bold; }
+        .prev-month-row { opacity: 0.85; }
+        .memo-cell { text-align: left; font-size: 11px; color: #444; }
+
+        .holiday-tag { display: inline-block; background: #f8d7da; color: #721c24; padding: 2px 8px; border-radius: 12px; margin: 2px; font-size: 11px; }
+        .holiday-tag span { margin-left: 6px; cursor: pointer; font-weight: bold; }
+
+        .rule-summary-box {
+            background: #f8f9fa;
+            border: 1px solid var(--primary-light);
+            border-left: 4px solid var(--primary);
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        /* 印刷スタイル */
+        @media print {
+            @page { size: A4 portrait; margin: 4mm 5mm; }
+            body { background: #fff !important; padding: 0 !important; margin: 0 !important; font-size: 7.5pt !important; }
+            .container { box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+            .no-print, .controls, .tabs, .tab-btn, .btn, #doctorsTab, #dateCustomTab, #dateBatchTab, #personScheduleTab, #vacationMatrixTab, #availableDoctorsTab, .holiday-panel, .rule-summary-box { display: none !important; }
+            .header { border-bottom: 1.5pt solid #000 !important; padding-bottom: 2.5px !important; margin-bottom: 4px !important; }
+            .title { font-size: 11pt !important; color: #000 !important; text-align: center; width: 100%; margin: 0; }
+            #scheduleTable, #printStatsContainer table { font-size: 7pt !important; width: 100% !important; border-collapse: collapse !important; }
+            #scheduleTable th, #scheduleTable td, #printStatsContainer th, #printStatsContainer td { padding: 1.2px 1px !important; height: 14px !important; border: 0.5pt solid #444 !important; }
+            #scheduleTable th, #printStatsContainer th { background: #333 !important; color: #fff !important; font-size: 7.5pt !important; }
+            .hover-lock-btn { display: none !important; }
+            .sat { background-color: #f0f4ff !important; color: #000 !important; }
+            .sun, .holiday { background-color: #fff0f0 !important; color: #c00 !important; }
+            #printStatsContainer { margin-top: 10px !important; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1 class="title" id="pageTitle">🏥 麻酔科 勤務・当直シフト管理システム</h1>
+        <div class="controls">
+            <input type="number" id="yearInput" value="2026" min="2000" max="2100" style="width:65px;" onchange="onYearMonthChange()"> 年
+            <select id="monthSelect" onchange="onYearMonthChange()">
+                <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9" selected>9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+            </select>
+            
+            <button class="btn btn-primary" onclick="generateSchedule(false)">⚡ シフト自動作成</button>
+            <button class="btn btn-reshuffle" onclick="generateSchedule(true)">🎲 再抽選</button>
+            <button class="btn btn-backup" onclick="exportConfigJSON()">💾 設定保存(JSON)</button>
+            <button class="btn btn-backup" onclick="document.getElementById('importFileInput').click()">📂 設定読込</button>
+            <input type="file" id="importFileInput" style="display:none;" accept=".json" onchange="importConfigJSON(event)">
+            
+            <button class="btn btn-danger" onclick="clearCurrentMonthData()" title="選択年月のシフトデータを初期化します">🔄 選択月の初期化</button>
+            <button class="btn btn-print" onclick="window.print()">🖨️ 印刷</button>
+            <button class="btn btn-pdf" onclick="window.print()">📄 PDF保存</button>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('scheduleTab', this)">当直・勤務表 (縦型)</button>
+        <button class="tab-btn" onclick="switchTab('personScheduleTab', this)">個人別・月間一覧 (縦型)</button>
+        <button class="tab-btn" onclick="switchTab('availableDoctorsTab', this)">麻酔可能医師（応援除く）</button>
+        <button class="tab-btn" onclick="switchTab('vacationMatrixTab', this)">日付別・休み入力</button>
+        <button class="tab-btn" onclick="switchTab('dateCustomTab', this)">日別・医師別 ◯×可否</button>
+        <button class="tab-btn" onclick="switchTab('dateBatchTab', this)">日付別・医師一覧 ◯×</button>
+        <button class="tab-btn" onclick="switchTab('doctorsTab', this)">医師マスター・基本可否</button>
+    </div>
+
+    <div id="scheduleTab" class="tab-content active">
+        <div class="rule-summary-box no-print">
+            <strong style="color: var(--primary); font-size: 13px;">📋 自動割り当て・連動ルール概要</strong>
+            <ul style="margin: 4px 0 0 18px; padding: 0;">
+                <li><strong>当直回数・OC回数の個別均等化:</strong> 平日当直回数、休日当直回数、OC回数がそれぞれ医師間で個別に均等になるよう自動平準化されます（※それぞれの基本可否に×がある医師を除く）。</li>
+                <li><strong>時間外(ICU)計算:</strong> 当直の翌日が平日の場合8時間、翌日が休日の場合16時間、休日の日直は8時間として自動集計されます。</li>
+                <li><strong>医師マスターの「休み」:</strong> 医師マスターで「休み」が有効になっている医師は、いかなる業務も担当しません。</li>
+                <li><strong>麻酔可能医師:</strong> 平日のみ出勤しており、当直翌日・ICU担当・外来担当（ペイン外来・同意書外来）・応援医師のいずれにも当てはまらない医師が自動リストアップされます。</li>
+                <li><strong>袖山医師の制限:</strong> 袖山医師は月曜日と火曜日のペイン外来のみを担当し、その他の業務には自動割り当てされません。</li>
+                <li><strong>主要シフトの2日連続禁止:</strong> 「当直」「日直」「OC」「遅番」のいずれも、原則として2日連続で担当しません。</li>
+                <li><strong>ペイン外来の連続禁止:</strong> ペイン外来は原則として連続して同じ医師が担当しません（※月・火の袖山固定および週末跨ぎを除く）。</li>
+                <li><strong>カルテ読み:</strong> 月間の担当回数が均等になるよう自動平準化されます。</li>
+                <li><strong>OCの翌日制限:</strong> 前日「OC」を担当した医師は、翌日の「OC」「日直」「当直」を担当しません。</li>
+                <li><strong>当直明け翌日:</strong> 前日「当直」を担当した医師は、翌日のすべての業務から除外（完全フリー）されます。</li>
+                <li><strong>ICU担当:</strong> 平日月〜金は1週間単位で担当（土日祝日は空欄）。前週と連続せず、同日の日直は担当しない排他ルールとなります。</li>
+                <li><strong>同意書外来 ➔ 翌日（翌平日）日直:</strong> 平日の「同意書外来」担当医は、翌平日（金曜の場合は月曜）の「日直」に自動割り当てされます。</li>
+            </ul>
+        </div>
+
+        <table id="scheduleTable">
+            <thead>
+                <tr>
+                    <th style="width: 4.5%;">日付</th>
+                    <th style="width: 3.5%;">曜日</th>
+                    <th style="width: 6.5%;">日直</th>
+                    <th style="width: 6.5%;">当直</th>
+                    <th style="width: 6.5%;">OC</th>
+                    <th style="width: 6.5%;">ICU</th>
+                    <th style="width: 7.5%;">ペイン外来</th>
+                    <th style="width: 7.5%;">同意書外来</th>
+                    <th style="width: 6.5%;">カルテ読み</th>
+                    <th style="width: 9.5%;">遅番 (2名)</th>
+                    <th style="width: 6.5%;">応援医師</th>
+                    <th style="width: 25.5%;">備考</th>
+                </tr>
+            </thead>
+            <tbody id="scheduleBody"></tbody>
+        </table>
+
+        <div id="printStatsContainer" style="margin-top: 20px;">
+            <h4 style="color: var(--primary); margin: 0 0 8px 0; border-bottom: 2px solid var(--primary); padding-bottom: 4px;">📊 月間勤務回数集計</h4>
+            <table>
+                <thead>
+                    <tr>
+                        <th>医師名</th>
+                        <th>平日当直回数</th>
+                        <th>休日日直回数</th>
+                        <th>休日当直回数</th>
+                        <th>OC回数</th>
+                        <th>遅番回数</th>
+                        <th>時間外(ICU)</th>
+                    </tr>
+                </thead>
+                <tbody id="printStatsBody">
+                    <tr><td colspan="7" style="padding: 12px; color: #777;">シフト生成後に自動集計されます。</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. 個人別・月間一覧 (縦型) タブ -->
+    <div id="personScheduleTab" class="tab-content">
+        <h4 style="color: var(--primary); margin: 0 0 8px 0;">📅 個人別・月間スケジュール一覧 (縦型)</h4>
+        <p style="font-size: 11px; color: #666; margin-bottom: 12px;">縦軸に日付、横軸に医師名を配置し、各項目の「当直(当)」「土日祝日直(日)」「OC」「遅番(遅)」を表示した一覧表です。</p>
+        <div style="overflow-x: auto; max-width: 100%; border: 1px solid var(--border);">
+            <table id="personScheduleTable" style="font-size: 11px;">
+                <thead>
+                    <tr id="personScheduleHeader"></tr>
+                </thead>
+                <tbody id="personScheduleBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 3. 麻酔可能医師（応援除く）タブ -->
+    <div id="availableDoctorsTab" class="tab-content">
+        <h4 style="color: var(--primary); margin: 0 0 8px 0;">✨ 麻酔可能医師（応援除く） 一覧</h4>
+        <p style="font-size: 11px; color: #666; margin-bottom: 12px;">平日のみ表示されます（土日は空欄）。出勤しており、かつ「当直の翌日（ポストナイト）」「ICU担当」「外来担当（ペイン外来・同意書外来）」「応援医師」のいずれにも当てはまらない麻酔可能な医師の日付別一覧です。</p>
+        <div style="overflow-x: auto; max-width: 100%; border: 1px solid var(--border);">
+            <table id="availableDoctorsTable" style="font-size: 11px;">
+                <thead>
+                    <tr>
+                        <th style="width: 70px; background: var(--primary);">日付</th>
+                        <th style="width: 50px; background: var(--primary);">曜日</th>
+                        <th style="background: var(--primary);">麻酔可能医師（応援除く）一覧</th>
+                    </tr>
+                </thead>
+                <tbody id="availableDoctorsBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. 日付別・休み入力タブ -->
+    <div id="vacationMatrixTab" class="tab-content">
+        <h4 style="color: var(--primary); margin: 0 0 8px 0;">🌴 日付別・休み入力一覧</h4>
+        <p style="font-size: 11px; color: #666; margin-bottom: 12px;">縦軸に日付、横軸に医師名を配置したマトリクス表です。「休み(×)」をクリックすると、その日のすべての担当が自動的に不可(×)になります。</p>
+        <div style="overflow-x: auto; max-width: 100%; border: 1px solid var(--border);">
+            <table id="vacationMatrixTable" style="font-size: 11px;">
+                <thead>
+                    <tr id="vacationMatrixHeader"></tr>
+                </thead>
+                <tbody id="vacationMatrixBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 5. 日別・医師別 ◯×可否入力 -->
+    <div id="dateCustomTab" class="tab-content">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #e0e0e0;">
+            <div>
+                <label style="font-weight: bold; color: var(--primary);">対象医師を選択: </label>
+                <select id="dateCustomDocSelect" onchange="renderDateCustomTable()" style="padding: 6px 12px; font-weight: bold; font-size: 14px;"></select>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button class="btn btn-add" onclick="setAllDateDutyForSelectedDoc(true)">全日程 ◯ に設定</button>
+                <button class="btn btn-delete" style="padding: 6px 12px;" onclick="setAllDateDutyForSelectedDoc(false)">全日程 × に設定</button>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 60px;">日付</th>
+                    <th style="width: 45px;">曜日</th>
+                    <th style="width: 80px;">
+                        当直可否<br>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('night', true)">全◯</button>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('night', false)">全×</button>
+                    </th>
+                    <th style="width: 80px;">
+                        OC可否<br>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('oc', true)">全◯</button>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('oc', false)">全×</button>
+                    </th>
+                    <th style="width: 80px;">
+                        日直可否<br>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('dayDuty', true)">全◯</button>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('dayDuty', false)">全×</button>
+                    </th>
+                    <th style="width: 80px;">
+                        ICU可否<br>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('icu', true)">全◯</button>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('icu', false)">全×</button>
+                    </th>
+                    <th style="width: 80px;">
+                        ペイン可否<br>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('pain', true)">全◯</button>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('pain', false)">全×</button>
+                    </th>
+                    <th style="width: 80px;">
+                        遅番可否<br>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('late', true)">全◯</button>
+                        <button class="btn-batch" onclick="batchSetDateCustomColumn('late', false)">全×</button>
+                    </th>
+                    <th>日別 備考・メモ（「対象医師名：内容」としてシフト表の備考欄へ反映）</th>
+                    <th style="width: 90px;">行操作</th>
+                </tr>
+            </thead>
+            <tbody id="dateCustomBody"></tbody>
+        </table>
+    </div>
+
+    <!-- 6. 日付別・医師一覧 ◯×可否入力 -->
+    <div id="dateBatchTab" class="tab-content">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #e0e0e0; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <label style="font-weight: bold; color: var(--primary);">対象日を選択: </label>
+                <select id="dateBatchDateSelect" onchange="renderDateBatchTable()" style="padding: 6px 12px; font-weight: bold; font-size: 14px;"></select>
+                <button class="btn btn-order" onclick="navigateDateBatch(-1)">◀ 前日</button>
+                <button class="btn btn-order" onclick="navigateDateBatch(1)">翌日 ▶</button>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <button class="btn btn-add" onclick="setAllDoctorsForSelectedDate(true)">この日の全医師を全◯に</button>
+                <button class="btn btn-delete" style="padding: 6px 12px;" onclick="setAllDoctorsForSelectedDate(false)">この日の全医師を全×に</button>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 130px;">医師名</th>
+                    <th style="width: 90px;">当直可否</th>
+                    <th style="width: 90px;">OC可否</th>
+                    <th style="width: 90px;">日直可否</th>
+                    <th style="width: 90px;">ICU可否</th>
+                    <th style="width: 90px;">ペイン可否</th>
+                    <th style="width: 90px;">遅番可否</th>
+                    <th>この日の個別メモ</th>
+                    <th style="width: 100px;">医師別一括</th>
+                </tr>
+            </thead>
+            <tbody id="dateBatchBody"></tbody>
+        </table>
+    </div>
+
+    <!-- 7. 医師マスター＆基本可否設定 (一番右側) -->
+    <div id="doctorsTab" class="tab-content">
+        <div class="holiday-panel" style="background: #f8f9fa; border: 1px solid #e0e0e0; padding: 12px; border-radius: 6px; margin-bottom: 16px;">
+            <h4 style="margin: 0 0 8px 0; color: var(--primary);">🗓️ 祝日設定（日曜と同じ赤色で適用）</h4>
+            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                <input type="number" id="holidayMonthInput" min="1" max="12" placeholder="月" style="width: 50px;"> 月
+                <input type="number" id="holidayDayInput" min="1" max="31" placeholder="日" style="width: 50px;"> 日
+                <input type="text" id="holidayNameInput" placeholder="祝日名 (例: 敬老の日)" style="width: 150px;">
+                <button class="btn btn-add" onclick="addHoliday()">+ 祝日追加</button>
+            </div>
+            <div id="holidayList"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <h4 style="color: var(--primary); margin: 0;">👨‍⚕️ 医師マスター（基本担当可否: ◯/×、休み設定）</h4>
+            <button class="btn btn-add" onclick="addDoctor()">+ 医師を追加</button>
+        </div>
+        <table id="doctorsTable">
+            <thead>
+                <tr>
+                    <th style="width: 12%;">医師名</th>
+                    <th style="width: 7.5%;">
+                        休み<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('vacation', true)">休</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('vacation', false)">出</button>
+                    </th>
+                    <th style="width: 7.5%;">
+                        当直<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('night', true)">◯</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('night', false)">×</button>
+                    </th>
+                    <th style="width: 7.5%;">
+                        OC<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('oc', true)">◯</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('oc', false)">×</button>
+                    </th>
+                    <th style="width: 8.5%;">
+                        日直<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('dayDuty', true)">◯</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('dayDuty', false)">×</button>
+                    </th>
+                    <th style="width: 7.5%;">
+                        ICU<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('icu', true)">◯</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('icu', false)">×</button>
+                    </th>
+                    <th style="width: 7.5%;">
+                        ペイン<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('pain', true)">◯</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('pain', false)">×</button>
+                    </th>
+                    <th style="width: 7.5%;">
+                        遅番<br>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('late', true)">◯</button>
+                        <button class="btn-batch" onclick="batchSetDoctorMasterColumn('late', false)">×</button>
+                    </th>
+                    <th style="width: 34%;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="doctorsBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+const defaultDoctors = [
+    { id: 1, name: "亀山", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 2, name: "櫻田", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 3, name: "髙橋", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 4, name: "安達", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 5, name: "佐藤", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 6, name: "石川", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 7, name: "橋本", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 8, name: "山下", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 9, name: "明本", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 10, name: "神本", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 11, name: "迎", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 12, name: "菅野", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true },
+    { id: 13, name: "袖山", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true }
+];
+
+const defaultHolidays = [
+    { month: 9, day: 21, name: "敬老の日" },
+    { month: 9, day: 23, name: "秋分の日" }
+];
+
+let doctors = [];
+let holidays = [];
+let dateDutyOverrides = {};
+let docDateMemos = {}; 
+let manualLocks = {}; 
+const dowNames = ["日", "月", "火", "水", "木", "金", "土"];
+let currentDates = [];
+
+function saveAllData() {
+    localStorage.setItem('anesthesia_doctors', JSON.stringify(doctors));
+    localStorage.setItem('anesthesia_holidays', JSON.stringify(holidays));
+    localStorage.setItem('anesthesia_dateDutyOverrides', JSON.stringify(dateDutyOverrides));
+    localStorage.setItem('anesthesia_docDateMemos', JSON.stringify(docDateMemos));
+    localStorage.setItem('anesthesia_manualLocks', JSON.stringify(manualLocks));
+    localStorage.setItem('anesthesia_year', document.getElementById("yearInput").value);
+    localStorage.setItem('anesthesia_month', document.getElementById("monthSelect").value);
+}
+
+function loadAllData() {
+    const savedDocs = localStorage.getItem('anesthesia_doctors');
+    doctors = savedDocs ? JSON.parse(savedDocs) : JSON.parse(JSON.stringify(defaultDoctors));
+    doctors.forEach(d => { 
+        if(d.vacation === undefined) d.vacation = false;
+        if(d.icu === undefined) d.icu = true; 
+        if(d.pain === undefined) d.pain = true;
+        if(d.dayDuty === undefined) d.dayDuty = true;
+    });
+
+    if (!doctors.some(d => d.name === "袖山")) {
+        doctors.push({ id: Date.now(), name: "袖山", vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true });
+    }
+
+    const savedHolidays = localStorage.getItem('anesthesia_holidays');
+    holidays = savedHolidays ? JSON.parse(savedHolidays) : JSON.parse(JSON.stringify(defaultHolidays));
+
+    const savedOverrides = localStorage.getItem('anesthesia_dateDutyOverrides');
+    if (savedOverrides) dateDutyOverrides = JSON.parse(savedOverrides);
+
+    const savedMemos = localStorage.getItem('anesthesia_docDateMemos');
+    if (savedMemos) docDateMemos = JSON.parse(savedMemos);
+
+    const savedLocks = localStorage.getItem('anesthesia_manualLocks');
+    if (savedLocks) manualLocks = JSON.parse(savedLocks);
+
+    const savedYear = localStorage.getItem('anesthesia_year');
+    if (savedYear) document.getElementById("yearInput").value = savedYear;
+
+    const savedMonth = localStorage.getItem('anesthesia_month');
+    if (savedMonth) document.getElementById("monthSelect").value = savedMonth;
+}
+
+function exportConfigJSON() {
+    const configData = {
+        doctors,
+        holidays,
+        dateDutyOverrides,
+        docDateMemos,
+        manualLocks,
+        year: document.getElementById("yearInput").value,
+        month: document.getElementById("monthSelect").value
+    };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(configData, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute("href", dataStr);
+    downloadAnchor.setAttribute("download", `麻酔科シフト設定_${configData.year}年${configData.month}月.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+}
+
+function importConfigJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const data = JSON.parse(e.target.result);
+            if (data.doctors) doctors = data.doctors;
+            if (data.holidays) holidays = data.holidays;
+            if (data.dateDutyOverrides) dateDutyOverrides = data.dateDutyOverrides;
+            if (data.docDateMemos) docDateMemos = data.docDateMemos;
+            if (data.manualLocks) manualLocks = data.manualLocks;
+            if (data.year) document.getElementById("yearInput").value = data.year;
+            if (data.month) document.getElementById("monthSelect").value = data.month;
+            saveAllData();
+            renderDoctorsTable();
+            renderHolidays();
+            onYearMonthChange();
+            alert("設定ファイルを正常に読み込みました！");
+        } catch(err) {
+            alert("ファイルの読み込みに失敗しました。正しいJSONファイルを選択してください。");
+        }
+    };
+    reader.readAsText(file);
+}
+
+function clearCurrentMonthData() {
+    const year = parseInt(document.getElementById("yearInput").value);
+    const month = parseInt(document.getElementById("monthSelect").value);
+    if (confirm(`${year}年${month}月のシフト手動固定・日別設定のみを初期化しますか？\n（※医師マスターや祝日設定は保持されます）`)) {
+        currentDates.forEach(dInfo => {
+            delete manualLocks[dInfo.key];
+            doctors.forEach(d => {
+                delete dateDutyOverrides[`${d.id}_${dInfo.key}_night`];
+                delete dateDutyOverrides[`${d.id}_${dInfo.key}_oc`];
+                delete dateDutyOverrides[`${d.id}_${dInfo.key}_dayDuty`];
+                delete dateDutyOverrides[`${d.id}_${dInfo.key}_icu`];
+                delete dateDutyOverrides[`${d.id}_${dInfo.key}_pain`];
+                delete dateDutyOverrides[`${d.id}_${dInfo.key}_late`];
+                delete docDateMemos[`${d.id}_${dInfo.key}`];
+            });
+        });
+        saveAllData();
+        renderGridFramework();
+        renderDateCustomTable();
+        renderDateBatchTable();
+        renderPersonScheduleTable();
+        renderVacationMatrixTable();
+        renderAvailableDoctorsTable();
+        alert(`${year}年${month}月のデータを初期化しました。`);
+    }
+}
+
+window.onload = function() {
+    loadAllData();
+    renderDoctorsTable();
+    renderHolidays();
+    onYearMonthChange();
+};
+
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+
+    if (tabId === 'dateCustomTab') {
+        populateDocSelect();
+        renderDateCustomTable();
+    } else if (tabId === 'dateBatchTab') {
+        populateDateSelect();
+        renderDateBatchTable();
+    } else if (tabId === 'personScheduleTab') {
+        renderPersonScheduleTable();
+    } else if (tabId === 'vacationMatrixTab') {
+        renderVacationMatrixTable();
+    } else if (tabId === 'availableDoctorsTab') {
+        renderAvailableDoctorsTable();
+    }
+}
+
+function getCalendarDates(year, month) {
+    let dates = [];
+    let prevYear = month === 1 ? year - 1 : year;
+    let prevMonth = month === 1 ? 12 : month - 1;
+    let daysInPrevMonth = new Date(prevYear, prevMonth, 0).getDate();
+    let prevStartDay = daysInPrevMonth >= 31 ? 31 : daysInPrevMonth;
+    
+    dates.push({
+        key: `${prevYear}-${prevMonth}-${prevStartDay}`,
+        year: prevYear, month: prevMonth, day: prevStartDay,
+        dateObj: new Date(prevYear, prevMonth - 1, prevStartDay),
+        isPrevMonth: true
+    });
+    
+    let daysInCurrentMonth = new Date(year, month, 0).getDate();
+    for (let d = 1; d <= daysInCurrentMonth; d++) {
+        dates.push({
+            key: `${year}-${month}-${d}`,
+            year: year, month: month, day: d,
+            dateObj: new Date(year, month - 1, d),
+            isPrevMonth: false
+        });
+    }
+    return dates;
+}
+
+function onYearMonthChange() {
+    const year = parseInt(document.getElementById("yearInput").value) || 2026;
+    const month = parseInt(document.getElementById("monthSelect").value) || 9;
+    document.getElementById("pageTitle").innerText = `🏥 麻酔科 勤務・当直シフト管理 (${year}年${month}月)`;
+    
+    currentDates = getCalendarDates(year, month);
+    renderGridFramework();
+    populateDocSelect();
+    populateDateSelect();
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderPersonScheduleTable();
+    renderVacationMatrixTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function isDoctorOnVacation(docId, dateKey) {
+    const doc = doctors.find(d => d.id == docId);
+    if (!doc) return false;
+    if (doc.vacation === true) return true;
+
+    const fields = ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'];
+    for (let f of fields) {
+        let allowed = getDoctorDateDutyAllowed(doc, dateKey, f);
+        if (allowed) return false; 
+    }
+    return true; 
+}
+
+function toggleMatrixVacation(docId, dateKey) {
+    const currentlyOnVacation = isDoctorOnVacation(docId, dateKey);
+    const newVal = currentlyOnVacation; 
+    ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => {
+        dateDutyOverrides[`${docId}_${dateKey}_${f}`] = newVal;
+    });
+    renderVacationMatrixTable();
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderGridFramework();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function renderGridFramework() {
+    const tbody = document.getElementById("scheduleBody");
+    tbody.innerHTML = currentDates.map(dInfo => {
+        const dow = dInfo.dateObj.getDay();
+        const isSun = (dow === 0);
+        const isHoliday = holidays.some(h => h.month === dInfo.month && h.day === dInfo.day);
+        const isSat = (dow === 6);
+        let cls = (isSun || isHoliday) ? "sun" : (isSat ? "sat" : "");
+        if (dInfo.isPrevMonth) cls += " prev-month-row";
+
+        let dateLabel = `${dInfo.day}日`;
+        let holidayObj = holidays.find(h => h.month === dInfo.month && h.day === dInfo.day);
+        let holidayMemo = holidayObj ? holidayObj.name : "";
+
+        let docMemosArr = [];
+        doctors.forEach(d => {
+            let mText = docDateMemos[`${d.id}_${dInfo.key}`];
+            if (mText) {
+                docMemosArr.push(`${d.name}：${mText}`);
+            }
+        });
+        let combinedMemo = [holidayMemo, ...docMemosArr].filter(Boolean).join(" ");
+
+        let dayLocks = manualLocks[dInfo.key] || {};
+
+        return `
+            <tr class="${cls}" data-datekey="${dInfo.key}">
+                <td><strong>${dateLabel}</strong></td>
+                <td><strong>${dowNames[dow]}</strong></td>
+                ${renderCell(dInfo.key, 'dayDuty', dayLocks.dayDuty)}
+                ${renderCell(dInfo.key, 'nightDuty', dayLocks.nightDuty)}
+                ${renderCell(dInfo.key, 'oc', dayLocks.oc)}
+                ${renderCell(dInfo.key, 'icu', dayLocks.icu)}
+                ${renderCell(dInfo.key, 'painOutpatient', dayLocks.painOutpatient)}
+                ${renderCell(dInfo.key, 'consentOutpatient', dayLocks.consentOutpatient)}
+                ${renderCell(dInfo.key, 'carte', dayLocks.carte)}
+                ${renderCell(dInfo.key, 'lateDuty', dayLocks.lateDuty)}
+                ${renderCell(dInfo.key, 'support', dayLocks.support)}
+                <td class="memo-cell ${dayLocks.memo !== undefined ? 'manual-locked' : ''}" contenteditable="true" onblur="onCellEdit('${dInfo.key}', 'memo', this)">
+                    ${dayLocks.memo !== undefined ? dayLocks.memo : combinedMemo}
+                    <span class="hover-lock-btn" onclick="toggleCellLockDirect(event, '${dInfo.key}', 'memo', this)">${dayLocks.memo !== undefined ? '🔒 解除' : '🔓 固定'}</span>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderCell(dateKey, field, val) {
+    const isLocked = val !== undefined;
+    const hoverBtnText = isLocked ? '🔒 解除' : '🔓 固定';
+    const displayVal = val !== undefined ? val : "";
+    return `
+        <td class="${isLocked ? 'manual-locked' : ''}" contenteditable="true" onblur="onCellEdit('${dateKey}', '${field}', this)">
+            <span style="color:#000;">${displayVal}</span>
+            <span class="hover-lock-btn" onclick="toggleCellLockDirect(event, '${dateKey}', '${field}', this)">${hoverBtnText}</span>
+        </td>
+    `;
+}
+
+function toggleCellLockDirect(event, dateKey, field, btnElement) {
+    event.stopPropagation();
+    if (!manualLocks[dateKey]) manualLocks[dateKey] = {};
+
+    const td = btnElement.parentElement;
+    const spanText = td.querySelector('span') || td;
+
+    if (manualLocks[dateKey].hasOwnProperty(field)) {
+        delete manualLocks[dateKey][field];
+        td.classList.remove("manual-locked");
+        btnElement.innerText = '🔓 固定';
+    } else {
+        let currentVal = spanText.innerText.trim();
+        manualLocks[dateKey][field] = currentVal || "";
+        td.classList.add("manual-locked");
+        btnElement.innerText = '🔒 解除';
+    }
+    saveAllData();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+}
+
+function onCellEdit(dateKey, field, element) {
+    let textSpan = element.querySelector('span') || element;
+    let val = textSpan.innerText.trim();
+    
+    if (manualLocks[dateKey] && manualLocks[dateKey].hasOwnProperty(field)) {
+        manualLocks[dateKey][field] = val;
+        saveAllData();
+        renderPersonScheduleTable();
+        renderAvailableDoctorsTable();
+    }
+}
+
+// 個人別・月間一覧 (縦型) レンダリング (文字色黒統一)
+function renderPersonScheduleTable() {
+    const headerTr = document.getElementById("personScheduleHeader");
+    const bodyTbody = document.getElementById("personScheduleBody");
+    if (!headerTr || !bodyTbody) return;
+
+    const monthDates = currentDates.filter(d => !d.isPrevMonth);
+
+    let htmlHeader = `<th style="width: 70px; min-width: 70px; background: var(--primary);">日付</th><th style="width: 50px; min-width: 50px; background: var(--primary);">曜日</th>`;
+    doctors.forEach(d => {
+        htmlHeader += `<th style="min-width: 75px; font-size: 11px;">${d.name}</th>`;
+    });
+    headerTr.innerHTML = htmlHeader;
+
+    let htmlBody = "";
+    monthDates.forEach(dInfo => {
+        const dateKey = dInfo.key;
+        const dow = dInfo.dateObj.getDay();
+        const isSun = (dow === 0);
+        const isHoliday = holidays.some(h => h.month === dInfo.month && h.day === dInfo.day);
+        const isSat = (dow === 6);
+        let cls = (isSun || isHoliday) ? "sun" : (isSat ? "sat" : "");
+        let isWeekendOrHoliday = (isSun || isSat || isHoliday);
+
+        const tr = document.querySelector(`tr[data-datekey="${dateKey}"]`);
+        const locks = manualLocks[dateKey] || {};
+
+        let nightDoc = "";
+        let dayDutyDoc = "";
+        let ocDoc = "";
+        let lateDocsArr = [];
+
+        if (locks.nightDuty !== undefined) nightDoc = locks.nightDuty;
+        else if (tr && tr.children[3]) nightDoc = tr.children[3].querySelector('span')?.innerText.trim() || "";
+
+        if (locks.dayDuty !== undefined) dayDutyDoc = locks.dayDuty;
+        else if (tr && tr.children[2]) dayDutyDoc = tr.children[2].querySelector('span')?.innerText.trim() || "";
+
+        if (locks.oc !== undefined) ocDoc = locks.oc;
+        else if (tr && tr.children[4]) ocDoc = tr.children[4].querySelector('span')?.innerText.trim() || "";
+
+        let lateStr = "";
+        if (locks.lateDuty !== undefined) lateStr = locks.lateDuty;
+        else if (tr && tr.children[9]) lateStr = tr.children[9].querySelector('span')?.innerText.trim() || "";
+        if (lateStr) lateDocsArr = lateStr.split(",").map(s => s.trim());
+
+        htmlBody += `<tr class="${cls}">`;
+        htmlBody += `<td><strong>${dInfo.day}日</strong></td>`;
+        htmlBody += `<td><strong>${dowNames[dow]}</strong></td>`;
+
+        doctors.forEach(doc => {
+            let matches = [];
+            if (nightDoc === doc.name) matches.push("当直");
+            if (isWeekendOrHoliday && dayDutyDoc === doc.name) matches.push("日直");
+            if (ocDoc === doc.name) matches.push("OC");
+            if (lateDocsArr.includes(doc.name)) matches.push("遅番");
+
+            let cellText = matches.join("/");
+            let style = "color: #000;";
+
+            htmlBody += `<td style="font-size: 10px; ${style}">${cellText}</td>`;
+        });
+
+        htmlBody += `</tr>`;
+    });
+
+    bodyTbody.innerHTML = htmlBody;
+}
+
+// 麻酔可能医師（応援除く）タブのレンダリング (土日は空欄)
+function renderAvailableDoctorsTable() {
+    const bodyTbody = document.getElementById("availableDoctorsBody");
+    if (!bodyTbody) return;
+
+    const monthDates = currentDates.filter(d => !d.isPrevMonth);
+
+    let htmlBody = "";
+    monthDates.forEach((dInfo, idx) => {
+        const dateKey = dInfo.key;
+        const dow = dInfo.dateObj.getDay();
+        const isSun = (dow === 0);
+        const isHoliday = holidays.some(h => h.month === dInfo.month && h.day === dInfo.day);
+        const isSat = (dow === 6);
+        let cls = (isSun || isHoliday) ? "sun" : (isSat ? "sat" : "");
+
+        // 土日の場合は麻酔可能医師リストを空欄にする
+        if (isSun || isSat || isHoliday) {
+            htmlBody += `<tr class="${cls}">`;
+            htmlBody += `<td><strong>${dInfo.day}日</strong></td>`;
+            htmlBody += `<td><strong>${dowNames[dow]}</strong></td>`;
+            htmlBody += `<td style="text-align: left; padding-left: 12px; font-weight: bold; color: var(--primary);"></td>`;
+            htmlBody += `</tr>`;
+            return;
+        }
+
+        let prevDateKey = "";
+        if (idx > 0) {
+            prevDateKey = monthDates[idx - 1].key;
+        } else {
+            let prevMonthDates = currentDates.filter(d => d.isPrevMonth);
+            if (prevMonthDates.length > 0) {
+                prevDateKey = prevMonthDates[prevMonthDates.length - 1].key;
+            }
+        }
+
+        const tr = document.querySelector(`tr[data-datekey="${dateKey}"]`);
+        const prevTr = prevDateKey ? document.querySelector(`tr[data-datekey="${prevDateKey}"]`) : null;
+        const locks = manualLocks[dateKey] || {};
+        const prevLocks = prevDateKey ? (manualLocks[prevDateKey] || {}) : {};
+
+        let prevNightDoc = "";
+        if (prevLocks.nightDuty !== undefined) prevNightDoc = prevLocks.nightDuty;
+        else if (prevTr && prevTr.children[3]) prevNightDoc = prevTr.children[3].querySelector('span')?.innerText.trim() || "";
+
+        let icuDoc = "";
+        if (locks.icu !== undefined) icuDoc = locks.icu;
+        else if (tr && tr.children[5]) icuDoc = tr.children[5].querySelector('span')?.innerText.trim() || "";
+
+        let painDoc = "";
+        if (locks.painOutpatient !== undefined) painDoc = locks.painOutpatient;
+        else if (tr && tr.children[6]) painDoc = tr.children[6].querySelector('span')?.innerText.trim() || "";
+
+        let consentDoc = "";
+        if (locks.consentOutpatient !== undefined) consentDoc = locks.consentOutpatient;
+        else if (tr && tr.children[7]) consentDoc = tr.children[7].querySelector('span')?.innerText.trim() || "";
+
+        let supportDoc = "";
+        if (locks.support !== undefined) supportDoc = locks.support;
+        else if (tr && tr.children[10]) supportDoc = tr.children[10].querySelector('span')?.innerText.trim() || "";
+
+        let availableList = [];
+        doctors.forEach(doc => {
+            if (doc.vacation === true) return; 
+            if (isDoctorOnVacation(doc.id, dateKey)) return;
+            if (prevNightDoc === doc.name) return;
+            if (icuDoc === doc.name) return;
+            if (painDoc === doc.name || consentDoc === doc.name) return;
+            if (supportDoc.includes(doc.name)) return; 
+
+            availableList.push(doc.name);
+        });
+
+        htmlBody += `<tr class="${cls}">`;
+        htmlBody += `<td><strong>${dInfo.day}日</strong></td>`;
+        htmlBody += `<td><strong>${dowNames[dow]}</strong></td>`;
+        htmlBody += `<td style="text-align: left; padding-left: 12px; font-weight: bold; color: var(--primary);">${availableList.join('、')}</td>`;
+        htmlBody += `</tr>`;
+    });
+
+    bodyTbody.innerHTML = htmlBody;
+}
+
+// 日付別・休み入力マトリクス表のレンダリング
+function renderVacationMatrixTable() {
+    const headerTr = document.getElementById("vacationMatrixHeader");
+    const bodyTbody = document.getElementById("vacationMatrixBody");
+    if (!headerTr || !bodyTbody) return;
+
+    const monthDates = currentDates.filter(d => !d.isPrevMonth);
+
+    let htmlHeader = `<th style="width: 70px; min-width: 70px; background: var(--primary);">日付</th><th style="width: 50px; min-width: 50px; background: var(--primary);">曜日</th>`;
+    doctors.forEach(d => {
+        htmlHeader += `<th style="min-width: 75px; font-size: 11px;">${d.name}<br><button class="btn-batch" onclick="batchSetMatrixCol(${d.id}, false)">全休</button><button class="btn-batch" onclick="batchSetMatrixCol(${d.id}, true)">全出</button></th>`;
+    });
+    headerTr.innerHTML = htmlHeader;
+
+    let htmlBody = "";
+    monthDates.forEach(dInfo => {
+        const dateKey = dInfo.key;
+        const dow = dInfo.dateObj.getDay();
+        const isSun = (dow === 0);
+        const isHoliday = holidays.some(h => h.month === dInfo.month && h.day === dInfo.day);
+        const isSat = (dow === 6);
+        let cls = (isSun || isHoliday) ? "sun" : (isSat ? "sat" : "");
+
+        htmlBody += `<tr class="${cls}">`;
+        htmlBody += `<td><strong>${dInfo.day}日</strong></td>`;
+        htmlBody += `<td><strong>${dowNames[dow]}</strong></td>`;
+
+        doctors.forEach(doc => {
+            const onVacation = isDoctorOnVacation(doc.id, dateKey);
+            htmlBody += `<td style="padding: 2px;">`;
+            htmlBody += `<button class="btn-toggle ${onVacation ? 'off' : 'on'}" onclick="toggleMatrixVacation(${doc.id}, '${dateKey}')" style="font-size: 10px; padding: 2px 4px;">`;
+            htmlBody += onVacation ? "休み(×)" : "出勤(◯)";
+            htmlBody += `</button>`;
+            htmlBody += `</td>`;
+        });
+
+        htmlBody += `</tr>`;
+    });
+
+    bodyTbody.innerHTML = htmlBody;
+}
+
+function batchSetMatrixCol(docId, value) {
+    currentDates.forEach(dInfo => {
+        ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => {
+            dateDutyOverrides[`${docId}_${dInfo.key}_${f}`] = value;
+        });
+    });
+    renderVacationMatrixTable();
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderGridFramework();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function renderHolidays() {
+    document.getElementById("holidayList").innerHTML = holidays.map((h, i) => `
+        <span class="holiday-tag">${h.month}月${h.day}日 (${h.name}) <span onclick="removeHoliday(${i})">×</span></span>
+    `).join('');
+}
+
+function addHoliday() {
+    const month = parseInt(document.getElementById("holidayMonthInput").value) || parseInt(document.getElementById("monthSelect").value);
+    const day = parseInt(document.getElementById("holidayDayInput").value);
+    const name = document.getElementById("holidayNameInput").value.trim() || "祝日";
+    if (day >= 1 && day <= 31 && !holidays.some(h => h.month === month && h.day === day)) {
+        holidays.push({ month, day, name });
+        renderHolidays();
+        onYearMonthChange();
+        saveAllData();
+    }
+}
+
+function removeHoliday(i) {
+    holidays.splice(i, 1);
+    renderHolidays();
+    onYearMonthChange();
+    saveAllData();
+}
+
+function addDoctor() {
+    const newId = Date.now();
+    doctors.push({ id: newId, name: `医師${doctors.length + 1}`, vacation: false, night: true, oc: true, dayDuty: true, icu: true, pain: true, late: true });
+    renderDoctorsTable();
+    populateDocSelect();
+    populateDateSelect();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function deleteDoctor(idx) {
+    if (doctors.length <= 1) {
+        alert("医師は少なくとも1名登録されている必要があります。");
+        return;
+    }
+    doctors.splice(idx, 1);
+    renderDoctorsTable();
+    populateDocSelect();
+    populateDateSelect();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function moveDoctorUp(idx) {
+    if (idx > 0) {
+        let temp = doctors[idx];
+        doctors[idx] = doctors[idx - 1];
+        doctors[idx - 1] = temp;
+        renderDoctorsTable();
+        populateDocSelect();
+        renderDateBatchTable();
+        renderGridFramework();
+        renderVacationMatrixTable();
+        renderPersonScheduleTable();
+        renderAvailableDoctorsTable();
+        saveAllData();
+    }
+}
+
+function moveDoctorDown(idx) {
+    if (idx < doctors.length - 1) {
+        let temp = doctors[idx];
+        doctors[idx] = doctors[idx + 1];
+        doctors[idx + 1] = temp;
+        renderDoctorsTable();
+        populateDocSelect();
+        renderDateBatchTable();
+        renderGridFramework();
+        renderVacationMatrixTable();
+        renderPersonScheduleTable();
+        renderAvailableDoctorsTable();
+        saveAllData();
+    }
+}
+
+function toggleDoctorMasterSetting(idx, field) {
+    doctors[idx][field] = !doctors[idx][field];
+    renderDoctorsTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function batchSetDoctorMasterColumn(field, value) {
+    doctors.forEach(d => d[field] = value);
+    renderDoctorsTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function batchSetDoctorMasterRow(idx, value) {
+    doctors[idx].vacation = !value; 
+    ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => doctors[idx][f] = value);
+    renderDoctorsTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function renderDoctorsTable() {
+    document.getElementById("doctorsBody").innerHTML = doctors.map((d, idx) => `
+        <tr>
+            <td><input type="text" value="${d.name}" style="width:85%; font-weight:bold; text-align:center;" onchange="doctors[${idx}].name=this.value; populateDocSelect(); populateDateSelect(); renderGridFramework(); renderVacationMatrixTable(); renderPersonScheduleTable(); renderAvailableDoctorsTable(); saveAllData();"></td>
+            <td>
+                <button class="btn-toggle ${d.vacation ? 'vacation-on' : 'vacation-off'}" onclick="toggleDoctorMasterSetting(${idx}, 'vacation')">
+                    ${d.vacation ? '休' : '出'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-toggle ${d.night ? 'on' : 'off'}" onclick="toggleDoctorMasterSetting(${idx}, 'night')">
+                    ${d.night ? '◯' : '×'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-toggle ${d.oc ? 'on' : 'off'}" onclick="toggleDoctorMasterSetting(${idx}, 'oc')">
+                    ${d.oc ? '◯' : '×'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-toggle ${d.dayDuty !== false ? 'on' : 'off'}" onclick="toggleDoctorMasterSetting(${idx}, 'dayDuty')">
+                    ${d.dayDuty !== false ? '◯' : '×'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-toggle ${d.icu !== false ? 'on' : 'off'}" onclick="toggleDoctorMasterSetting(${idx}, 'icu')">
+                    ${d.icu !== false ? '◯' : '×'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-toggle ${d.pain !== false ? 'on' : 'off'}" onclick="toggleDoctorMasterSetting(${idx}, 'pain')">
+                    ${d.pain !== false ? '◯' : '×'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-toggle ${d.late !== false ? 'on' : 'off'}" onclick="toggleDoctorMasterSetting(${idx}, 'late')">
+                    ${d.late !== false ? '◯' : '×'}
+                </button>
+            </td>
+            <td>
+                <button class="btn-order" onclick="moveDoctorUp(${idx})" ${idx === 0 ? 'disabled style="opacity:0.3;cursor:default;"' : ''}>▲</button>
+                <button class="btn-order" onclick="moveDoctorDown(${idx})" ${idx === doctors.length - 1 ? 'disabled style="opacity:0.3;cursor:default;"' : ''}>▼</button>
+                <button class="btn-row-batch" onclick="batchSetDoctorMasterRow(${idx}, true)">一括◯</button>
+                <button class="btn-row-batch" onclick="batchSetDoctorMasterRow(${idx}, false)">一括×</button>
+                <button class="btn-delete" onclick="deleteDoctor(${idx})">削除</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function populateDocSelect() {
+    const select = document.getElementById("dateCustomDocSelect");
+    if (!select) return;
+    const currentVal = select.value;
+    select.innerHTML = doctors.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+    if (currentVal && doctors.some(d => d.id == currentVal)) {
+        select.value = currentVal;
+    }
+}
+
+function populateDateSelect() {
+    const select = document.getElementById("dateBatchDateSelect");
+    if (!select) return;
+    const currentVal = select.value;
+    select.innerHTML = currentDates.map(dInfo => {
+        let dow = dowNames[dInfo.dateObj.getDay()];
+        return `<option value="${dInfo.key}">${dInfo.month}月${dInfo.day}日 (${dow})</option>`;
+    }).join('');
+    if (currentVal && currentDates.some(d => d.key === currentVal)) {
+        select.value = currentVal;
+    }
+}
+
+function getDoctorDateDutyAllowed(doctor, dateKey, dutyType) {
+    if (!doctor) return false;
+    if (doctor.vacation === true) return false;
+
+    const overrideKey = `${doctor.id}_${dateKey}_${dutyType}`;
+    if (dateDutyOverrides.hasOwnProperty(overrideKey)) {
+        return dateDutyOverrides[overrideKey];
+    }
+    return doctor[dutyType] !== false;
+}
+
+function toggleDateDutyOverride(docId, dateKey, dutyType) {
+    const doc = doctors.find(d => d.id == docId);
+    if (!doc) return;
+    const currentAllowed = getDoctorDateDutyAllowed(doc, dateKey, dutyType);
+    dateDutyOverrides[`${docId}_${dateKey}_${dutyType}`] = !currentAllowed;
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function setAllDateDutyForSelectedDoc(allowed) {
+    const docId = document.getElementById("dateCustomDocSelect").value;
+    currentDates.forEach(dInfo => {
+        ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => {
+            dateDutyOverrides[`${docId}_${dInfo.key}_${f}`] = allowed;
+        });
+    });
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function setAllDoctorsForSelectedDate(allowed) {
+    const dateKey = document.getElementById("dateBatchDateSelect").value;
+    if (!dateKey) return;
+    doctors.forEach(d => {
+        ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => {
+            dateDutyOverrides[`${d.id}_${dateKey}_${f}`] = allowed;
+        });
+    });
+    renderDateBatchTable();
+    renderDateCustomTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function navigateDateBatch(direction) {
+    const select = document.getElementById("dateBatchDateSelect");
+    if (!select) return;
+    let idx = select.selectedIndex;
+    let newIdx = idx + direction;
+    if (newIdx >= 0 && newIdx < select.options.length) {
+        select.selectedIndex = newIdx;
+        renderDateBatchTable();
+    }
+}
+
+function batchSetDateCustomColumn(dutyType, value) {
+    const docId = document.getElementById("dateCustomDocSelect").value;
+    currentDates.forEach(dInfo => {
+        dateDutyOverrides[`${docId}_${dInfo.key}_${dutyType}`] = value;
+    });
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function batchSetDateCustomRow(dateKey, value) {
+    const docId = document.getElementById("dateCustomDocSelect").value;
+    ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => {
+        dateDutyOverrides[`${docId}_${dateKey}_${f}`] = value;
+    });
+    renderDateCustomTable();
+    renderDateBatchTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function batchSetDateBatchRow(docId, dateKey, value) {
+    ['night', 'oc', 'dayDuty', 'icu', 'pain', 'late'].forEach(f => {
+        dateDutyOverrides[`${docId}_${dateKey}_${f}`] = value;
+    });
+    renderDateBatchTable();
+    renderDateCustomTable();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function onDocDateMemoChange(docId, dateKey, element) {
+    const text = element.innerText.trim();
+    if (text) {
+        docDateMemos[`${docId}_${dateKey}`] = text;
+    } else {
+        delete docDateMemos[`${docId}_${dateKey}`];
+    }
+    saveAllData();
+    renderGridFramework();
+    renderVacationMatrixTable();
+    renderPersonScheduleTable();
+    renderAvailableDoctorsTable();
+}
+
+function renderDateCustomTable() {
+    const tbody = document.getElementById("dateCustomBody");
+    const docId = document.getElementById("dateCustomDocSelect")?.value;
+    if (!tbody || !docId) return;
+
+    const doc = doctors.find(d => d.id == docId);
+    if (!doc) return;
+
+    tbody.innerHTML = currentDates.map(dInfo => {
+        const dow = dInfo.dateObj.getDay();
+        const isSun = (dow === 0);
+        const isHoliday = holidays.some(h => h.month === dInfo.month && h.day === dInfo.day);
+        const isSat = (dow === 6);
+        let cls = (isSun || isHoliday) ? "sun" : (isSat ? "sat" : "");
+        let dateLabel = `${dInfo.day}日`;
+
+        const canNight = getDoctorDateDutyAllowed(doc, dInfo.key, 'night');
+        const canOc = getDoctorDateDutyAllowed(doc, dInfo.key, 'oc');
+        const canDayDuty = getDoctorDateDutyAllowed(doc, dInfo.key, 'dayDuty');
+        const canIcu = getDoctorDateDutyAllowed(doc, dInfo.key, 'icu');
+        const canPain = getDoctorDateDutyAllowed(doc, dInfo.key, 'pain');
+        const canLate = getDoctorDateDutyAllowed(doc, dInfo.key, 'late');
+        const memoVal = docDateMemos[`${doc.id}_${dInfo.key}`] || "";
+
+        return `
+            <tr class="${cls}">
+                <td><strong>${dateLabel}</strong></td>
+                <td><strong>${dowNames[dow]}</strong></td>
+                <td>
+                    <button class="btn-toggle ${canNight ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dInfo.key}', 'night')">
+                        ${canNight ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canOc ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dInfo.key}', 'oc')">
+                        ${canOc ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canDayDuty ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dInfo.key}', 'dayDuty')">
+                        ${canDayDuty ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canIcu ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dInfo.key}', 'icu')">
+                        ${canIcu ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canPain ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dInfo.key}', 'pain')">
+                        ${canPain ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canLate ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dInfo.key}', 'late')">
+                        ${canLate ? '◯' : '×'}
+                    </button>
+                </td>
+                <td class="memo-cell" contenteditable="true" onblur="onDocDateMemoChange(${doc.id}, '${dInfo.key}', this)">${memoVal}</td>
+                <td>
+                    <button class="btn-row-batch" onclick="batchSetDateCustomRow('${dInfo.key}', true)">全◯</button>
+                    <button class="btn-row-batch" onclick="batchSetDateCustomRow('${dInfo.key}', false)">全×</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderDateBatchTable() {
+    const tbody = document.getElementById("dateBatchBody");
+    const dateKey = document.getElementById("dateBatchDateSelect")?.value;
+    if (!tbody || !dateKey) return;
+
+    tbody.innerHTML = doctors.map(doc => {
+        const canNight = getDoctorDateDutyAllowed(doc, dateKey, 'night');
+        const canOc = getDoctorDateDutyAllowed(doc, dateKey, 'oc');
+        const canDayDuty = getDoctorDateDutyAllowed(doc, dateKey, 'dayDuty');
+        const canIcu = getDoctorDateDutyAllowed(doc, dateKey, 'icu');
+        const canPain = getDoctorDateDutyAllowed(doc, dateKey, 'pain');
+        const canLate = getDoctorDateDutyAllowed(doc, dateKey, 'late');
+        const memoVal = docDateMemos[`${doc.id}_${dateKey}`] || "";
+
+        return `
+            <tr>
+                <td><strong>${doc.name}</strong></td>
+                <td>
+                    <button class="btn-toggle ${canNight ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dateKey}', 'night')">
+                        ${canNight ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canOc ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dateKey}', 'oc')">
+                        ${canOc ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canDayDuty ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dateKey}', 'dayDuty')">
+                        ${canDayDuty ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canIcu ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dateKey}', 'icu')">
+                        ${canIcu ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canPain ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dateKey}', 'pain')">
+                        ${canPain ? '◯' : '×'}
+                    </button>
+                </td>
+                <td>
+                    <button class="btn-toggle ${canLate ? 'on' : 'off'}" onclick="toggleDateDutyOverride(${doc.id}, '${dateKey}', 'late')">
+                        ${canLate ? '◯' : '×'}
+                    </button>
+                </td>
+                <td class="memo-cell" contenteditable="true" onblur="onDocDateMemoChange(${doc.id}, '${dateKey}', this)">${memoVal}</td>
+                <td>
+                    <button class="btn-row-batch" onclick="batchSetDateBatchRow(${doc.id}, '${dateKey}', true)">全◯</button>
+                    <button class="btn-row-batch" onclick="batchSetDateBatchRow(${doc.id}, '${dateKey}', false)">全×</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// --------------------------------------------------
+// 回数均等化（平準化）アルゴリズム
+// --------------------------------------------------
+function pickBestDoctor(candidates, statKey, stats) {
+    if (!candidates || candidates.length === 0) return null;
+    candidates.sort((a, b) => {
+        let cntA = stats[a.name][statKey] || 0;
+        let cntB = stats[b.name][statKey] || 0;
+        if (cntA !== cntB) return cntA - cntB;
+        return Math.random() - 0.5;
+    });
+    return candidates[0];
+}
+
+function pickBestDoctors(candidates, statKey, count, stats) {
+    if (!candidates || candidates.length === 0) return [];
+    candidates.sort((a, b) => {
+        let cntA = stats[a.name][statKey] || 0;
+        let cntB = stats[b.name][statKey] || 0;
+        if (cntA !== cntB) return cntA - cntB;
+        return Math.random() - 0.5;
+    });
+    return candidates.slice(0, count);
+}
+
+function generateSchedule(isReshuffle = false) {
+    const stats = {};
+    doctors.forEach(d => stats[d.name] = { weekdayNight: 0, weekendDayDuty: 0, weekendNight: 0, oc: 0, lateDuty: 0, icuDuty: 0, carteDuty: 0, icuOvertimeHours: 0 });
+
+    let lastNightDoc = null;
+    let lastOcDoc = null; 
+    let lastDayDutyDoc = null; 
+    let lastPainDoc = null; 
+    let lastConsentDoc = null;
+    let currentWeekIcuDoc = null;
+    let previousWeekIcuDoc = null;
+
+    let yesterdayMajorDocs = new Set();
+
+    currentDates.forEach((dInfo, index) => {
+        const dow = dInfo.dateObj.getDay();
+        const isSun = (dow === 0);
+        const isHoliday = holidays.some(h => h.month === dInfo.month && h.day === dInfo.day);
+        const isWeekendOrHoliday = (dow === 0 || dow === 6 || isHoliday);
+
+        let nextDInfo = currentDates[index + 1];
+        let nextIsHoliday = false;
+        if (nextDInfo) {
+            let nextDow = nextDInfo.dateObj.getDay();
+            let nextIsHolidayFlag = holidays.some(h => h.month === nextDInfo.month && h.day === nextDInfo.day);
+            nextIsHoliday = (nextDow === 0 || nextDow === 6 || nextIsHolidayFlag);
+        }
+
+        // 週の始まり(月曜日)に前週のICU担当を記憶してリセット
+        if (dow === 1 && !isHoliday) {
+            if (currentWeekIcuDoc) {
+                previousWeekIcuDoc = currentWeekIcuDoc;
+            }
+            currentWeekIcuDoc = null;
+        }
+
+        // 週末や祝日を挟む場合はペイン外来や日直の連続禁止をリセット
+        if (isWeekendOrHoliday) {
+            lastPainDoc = null;
+            lastDayDutyDoc = null;
+        }
+
+        let locks = manualLocks[dInfo.key] || {};
+
+        let row = {
+            dayDuty: locks.dayDuty !== undefined ? locks.dayDuty : "",
+            nightDuty: locks.nightDuty !== undefined ? locks.nightDuty : "",
+            oc: locks.oc !== undefined ? locks.oc : "",
+            icu: locks.icu !== undefined ? locks.icu : "",
+            painOutpatient: locks.painOutpatient !== undefined ? locks.painOutpatient : "",
+            consentOutpatient: locks.consentOutpatient !== undefined ? locks.consentOutpatient : "",
+            carte: locks.carte !== undefined ? locks.carte : "",
+            lateDuty: locks.lateDuty !== undefined ? locks.lateDuty : "",
+            support: locks.support !== undefined ? locks.support : ""     // 応援医師欄は手動入力用
+        };
+
+        let isMonOrTue = (dow === 1 || dow === 2) && !isHoliday;
+
+        let isValidCandidate = (d, dutyType) => {
+            if (d.vacation === true) return false;
+            if (d.name === lastNightDoc) return false;
+            if (yesterdayMajorDocs.has(d.name)) return false; 
+            if (dutyType !== 'pain' && d.name === "袖山") return false; 
+            return getDoctorDateDutyAllowed(d, dInfo.key, dutyType);
+        };
+
+        let nightDocs = doctors.filter(d => isValidCandidate(d, 'night') && d.name !== lastOcDoc);
+        let ocDocs = doctors.filter(d => isValidCandidate(d, 'oc') && d.name !== lastOcDoc);
+        let weekdayDayDutyDocs = doctors.filter(d => isValidCandidate(d, 'dayDuty') && d.name !== lastOcDoc);
+        let weekendDayDutyDocs = doctors.filter(d => isValidCandidate(d, 'dayDuty') && d.name !== lastOcDoc);
+        
+        let icuDocs = doctors.filter(d => getDoctorDateDutyAllowed(d, dInfo.key, 'icu') && d.name !== lastNightDoc && d.vacation !== true);
+        let painDocs = doctors.filter(d => getDoctorDateDutyAllowed(d, dInfo.key, 'pain') && d.name !== lastNightDoc && d.name !== lastPainDoc && d.vacation !== true);
+        let lateDocs = doctors.filter(d => isValidCandidate(d, 'late'));
+        let allAvailable = doctors.filter(d => d.name !== lastNightDoc && !yesterdayMajorDocs.has(d.name) && d.vacation !== true);
+
+        // 1. ICU担当の決定（原則1週間同一人物、前週と同一人物とならないよう交代選定、土日祝は空欄）
+        if (isWeekendOrHoliday) {
+            row.icu = locks.icu !== undefined ? locks.icu : ""; 
+        } else {
+            if (!row.icu) {
+                if (!currentWeekIcuDoc || !doctors.some(d => d.name === currentWeekIcuDoc && getDoctorDateDutyAllowed(d, dInfo.key, 'icu') && d.vacation !== true)) {
+                    let nonConsecutiveIcuDocs = icuDocs.filter(d => d.name !== previousWeekIcuDoc);
+                    let poolToPick = nonConsecutiveIcuDocs.length > 0 ? nonConsecutiveIcuDocs : icuDocs;
+                    let bestIcu = pickBestDoctor(poolToPick, 'icuDuty', stats);
+                    currentWeekIcuDoc = bestIcu ? bestIcu.name : "";
+                }
+                
+                if (currentWeekIcuDoc === lastNightDoc) {
+                    let altIcu = pickBestDoctor(icuDocs.filter(d => d.name !== currentWeekIcuDoc && d.name !== previousWeekIcuDoc), 'icuDuty', stats) 
+                              || pickBestDoctor(icuDocs.filter(d => d.name !== currentWeekIcuDoc), 'icuDuty', stats);
+                    row.icu = altIcu ? altIcu.name : currentWeekIcuDoc;
+                } else {
+                    row.icu = currentWeekIcuDoc;
+                }
+            } else {
+                currentWeekIcuDoc = row.icu;
+            }
+        }
+
+        let dayDutyAllowedDocs = weekendDayDutyDocs.filter(d => d.name !== row.icu);
+        let weekdayDayDutyAllowedDocs = weekdayDayDutyDocs.filter(d => d.name !== row.icu);
+        let allAvailableNoIcu = allAvailable.filter(d => d.name !== row.icu && d.name !== lastOcDoc);
+
+        if (isWeekendOrHoliday) {
+            if (!row.dayDuty && !row.nightDuty) {
+                let bothAllowed = doctors.filter(d => 
+                    isValidCandidate(d, 'dayDuty') && 
+                    getDoctorDateDutyAllowed(d, dInfo.key, 'night') && 
+                    d.name !== lastOcDoc &&
+                    d.name !== lastDayDutyDoc &&
+                    d.name !== row.icu &&
+                    d.vacation !== true &&
+                    d.night === true 
+                );
+                
+                let sameBest = pickBestDoctor(bothAllowed, 'weekendNight', stats);
+                if (sameBest) {
+                    row.dayDuty = sameBest.name;
+                    row.nightDuty = sameBest.name;
+                }
+            }
+
+            if (!row.dayDuty) {
+                let best = pickBestDoctor(dayDutyAllowedDocs, 'weekendDayDuty', stats) || pickBestDoctor(allAvailableNoIcu, 'weekendDayDuty', stats);
+                row.dayDuty = best ? best.name : "";
+            }
+            if (!row.nightDuty) {
+                let pool = nightDocs.filter(d => d.name !== row.dayDuty && d.night === true);
+                let best = pickBestDoctor(pool.length > 0 ? pool : nightDocs.filter(d => d.name !== row.dayDuty), 'weekendNight', stats) || pickBestDoctor(allAvailable.filter(d => d.name !== row.dayDuty && d.name !== lastOcDoc), 'weekendNight', stats);
+                row.nightDuty = best ? best.name : "";
+            }
+            if (!row.oc) {
+                let pool = ocDocs.filter(d => d.name !== row.dayDuty && d.name !== row.nightDuty && d.oc === true);
+                let best = pickBestDoctor(pool.length > 0 ? pool : ocDocs.filter(d => d.name !== row.dayDuty && d.name !== row.nightDuty), 'oc', stats) || pickBestDoctor(allAvailable.filter(d => d.name !== row.dayDuty && d.name !== row.nightDuty && d.name !== lastOcDoc), 'oc', stats);
+                row.oc = best ? best.name : "";
+            }
+            lastNightDoc = row.nightDuty || null;
+            lastOcDoc = row.oc || null;
+            lastDayDutyDoc = row.dayDuty || null;
+        } else {
+            if (!row.dayDuty) {
+                if (lastConsentDoc && lastConsentDoc !== lastNightDoc && lastConsentDoc !== lastOcDoc && lastConsentDoc !== lastDayDutyDoc && lastConsentDoc !== row.icu && doctors.some(d => d.name === lastConsentDoc && getDoctorDateDutyAllowed(d, dInfo.key, 'dayDuty') && d.vacation !== true)) {
+                    row.dayDuty = lastConsentDoc;
+                } else {
+                    let best = pickBestDoctor(weekdayDayDutyAllowedDocs, 'weekdayNight', stats) || pickBestDoctor(allAvailableNoIcu, 'weekdayNight', stats);
+                    row.dayDuty = best ? best.name : "";
+                }
+            }
+
+            if (!row.nightDuty) {
+                let dayDocObj = doctors.find(d => d.name === row.dayDuty);
+                if (dayDocObj && getDoctorDateDutyAllowed(dayDocObj, dInfo.key, 'night') && dayDocObj.name !== lastNightDoc && dayDocObj.name !== lastOcDoc) {
+                    row.nightDuty = dayDocObj.name;
+                } else {
+                    let pool = nightDocs.filter(d => d.name !== row.dayDuty && d.night === true);
+                    let best = pickBestDoctor(pool.length > 0 ? pool : nightDocs.filter(d => d.name !== row.dayDuty), 'weekdayNight', stats);
+                    row.nightDuty = best ? best.name : "";
+                }
+            }
+
+            if (!row.oc) {
+                let pool = ocDocs.filter(d => d.name !== row.dayDuty && d.name !== row.nightDuty && d.oc === true);
+                let best = pickBestDoctor(pool.length > 0 ? pool : ocDocs.filter(d => d.name !== row.dayDuty && d.name !== row.nightDuty), 'oc', stats);
+                row.oc = best ? best.name : "";
+            }
+            lastNightDoc = row.nightDuty || null;
+            lastOcDoc = row.oc || null;
+            lastDayDutyDoc = row.dayDuty || null;
+
+            if ((dow === 2 || dow === 3) && !row.lateDuty) {
+                let pool = lateDocs.filter(d => d.name !== row.dayDuty && d.name !== row.nightDuty && d.name !== row.oc && d.name !== row.icu);
+                let best2 = pickBestDoctors(pool, 'lateDuty', 2, stats);
+                if (best2.length >= 2) {
+                    row.lateDuty = `${best2[0].name}, ${best2[1].name}`;
+                } else if (best2.length === 1) {
+                    row.lateDuty = best2[0].name;
+                }
+            }
+
+            const assigned = [row.dayDuty, row.nightDuty, row.oc, row.icu, row.painOutpatient, row.consentOutpatient, ...row.lateDuty.split(", ").map(s=>s.trim())];
+            const remaining = doctors.filter(d => !assigned.includes(d.name) && d.name !== lastNightDoc && !yesterdayMajorDocs.has(d.name) && d.vacation !== true).sort(() => Math.random() - 0.5);
+
+            if (isMonOrTue && !isHoliday && !row.painOutpatient) {
+                let soyamaDoc = doctors.find(d => d.name === "袖山" && d.vacation !== true);
+                row.painOutpatient = soyamaDoc ? soyamaDoc.name : "袖山";
+            }
+
+            if (!row.painOutpatient) {
+                let painCandidates = painDocs.filter(d => !assigned.includes(d.name) && d.name !== lastPainDoc && d.name !== "袖山");
+                let bestPain = painCandidates[0] ? painCandidates[0].name : (remaining[0] ? remaining[0].name : "");
+                row.painOutpatient = bestPain;
+            }
+
+            lastPainDoc = row.painOutpatient || null;
+
+            const assignedUpdated = [row.dayDuty, row.nightDuty, row.oc, row.icu, row.painOutpatient, row.consentOutpatient, ...row.lateDuty.split(", ").map(s=>s.trim())];
+            const remainingUpdated = doctors.filter(d => !assignedUpdated.includes(d.name) && d.name !== lastNightDoc && !yesterdayMajorDocs.has(d.name) && d.vacation !== true).sort(() => Math.random() - 0.5);
+
+            if (!row.consentOutpatient && remainingUpdated[0]) row.consentOutpatient = remainingUpdated[0].name;
+            
+            if (!row.carte) {
+                let cartePool = remainingUpdated.filter(d => d.name !== row.painOutpatient && d.name !== row.consentOutpatient);
+                let bestCarte = pickBestDoctor(cartePool, 'carteDuty', stats) || pickBestDoctor(remainingUpdated, 'carteDuty', stats);
+                row.carte = bestCarte ? bestCarte.name : "";
+            }
+
+            if (row.consentOutpatient && row.consentOutpatient !== "") {
+                lastConsentDoc = row.consentOutpatient;
+            }
+        }
+
+        yesterdayMajorDocs.clear();
+        if (row.dayDuty) yesterdayMajorDocs.add(row.dayDuty);
+        if (row.nightDuty) yesterdayMajorDocs.add(row.nightDuty);
+        if (row.oc) yesterdayMajorDocs.add(row.oc);
+        if (row.lateDuty) {
+            row.lateDuty.split(",").forEach(s => {
+                if (s.trim()) yesterdayMajorDocs.add(s.trim());
+            });
+        }
+
+        const tr = document.querySelector(`tr[data-datekey="${dInfo.key}"]`);
+        if (tr) {
+            const fields = ["dayDuty", "nightDuty", "oc", "icu", "painOutpatient", "consentOutpatient", "carte", "lateDuty", "support"];
+            fields.forEach((f, idx) => {
+                const cell = tr.children[idx + 2];
+                if (locks[f] === undefined) {
+                    const val = row[f] || "";
+                    cell.innerHTML = `<span style="color:#000;">${val}</span><span class="hover-lock-btn" onclick="toggleCellLockDirect(event, '${dInfo.key}', '${f}', this)">🔓 固定</span>`;
+                }
+            });
+        }
+
+        // --- 時間外(ICU)等の集計処理 ---
+        if (row.nightDuty && stats[row.nightDuty]) {
+            if (isWeekendOrHoliday) {
+                stats[row.nightDuty].weekendNight++;
+            } else {
+                stats[row.nightDuty].weekdayNight++;
+            }
+            // 当直翌日の平日8h、休日16hを加算
+            stats[row.nightDuty].icuOvertimeHours += nextIsHoliday ? 16 : 8;
+        }
+
+        if (row.oc && stats[row.oc]) {
+            stats[row.oc].oc++;
+        }
+
+        if (row.dayDuty && stats[row.dayDuty]) {
+            if (isWeekendOrHoliday) {
+                stats[row.dayDuty].weekendDayDuty++;
+                // 休日日直の8hを加算
+                stats[row.dayDuty].icuOvertimeHours += 8;
+            }
+        }
+
+        if (row.lateDuty) {
+            row.lateDuty.split(",").forEach(s => {
+                const n = s.trim();
+                if (n && stats[n]) stats[n].lateDuty++;
+            });
+        }
+
+        if (row.carte && stats[row.carte]) {
+            stats[row.carte].carteDuty++;
+        }
+    });
+
+    renderStatsTable(stats);
+    renderPersonScheduleTable();
+    renderVacationMatrixTable();
+    renderAvailableDoctorsTable();
+    saveAllData();
+}
+
+function renderStatsTable(stats) {
+    const html = doctors.map(d => {
+        const st = stats[d.name] || { weekdayNight:0, weekendDayDuty:0, weekendNight:0, oc:0, lateDuty:0, icuOvertimeHours:0 };
+        return `
+            <tr>
+                <td><strong>${d.name}</strong></td>
+                <td>${st.weekdayNight}回</td>
+                <td>${st.weekendDayDuty}回</td>
+                <td>${st.weekendNight}回</td>
+                <td>${st.oc}回</td>
+                <td>${st.lateDuty}回</td>
+                <td>${st.icuOvertimeHours}時間</td>
+            </tr>
+        `;
+    }).join('');
+
+    document.getElementById("printStatsBody").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
